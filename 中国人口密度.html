@@ -1,0 +1,167 @@
+<!doctype html> 
+<html lang="zh-CN"> 
+  <head> 
+    <meta charset="utf-8" /> 
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" /> 
+    <title>中国人口密度专题</title> 
+ 
+    <style> 
+      html, body { 
+        height: 100%; 
+        width: 100%; 
+        margin: 0; 
+        display: flex; 
+        flex-direction: column; 
+        font-family: "Microsoft YaHei", "Avenir Next", sans-serif; 
+      } 
+
+      /* 1) 页眉区域 */
+      header {
+        height: 60px;
+        background-color: #004c73;
+        color: white;
+        display: flex;
+        align-items: center;
+        padding: 0 20px;
+        font-size: 20px;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        z-index: 10;
+      }
+
+      #main-container {
+        flex: 1;
+        display: flex;
+        flex-direction: row;
+        overflow: hidden;
+      }
+
+
+      #sidebar {
+        width: 300px;
+        background-color: #f8f8f8;
+        border-right: 1px solid #ddd;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+      }
+
+      #sidebar-header {
+        padding: 15px;
+        background-color: #eee;
+        font-weight: bold;
+        border-bottom: 1px solid #ddd;
+      }
+
+
+      #viewDiv { 
+        flex: 1;
+        height: 100%; 
+        background-color: #f0f0f0;
+      } 
+
+      #basemapGalleryDiv {
+        padding: 10px;
+      }
+      
+      .esri-widget {
+        font-family: "Microsoft YaHei", sans-serif !important;
+      }
+    </style> 
+ 
+    <link rel="stylesheet" href="https://js.arcgis.com/5.0/esri/themes/light/main.css" /> 
+    <script type="module" src="https://js.arcgis.com/5.0/"></script> 
+ 
+    <script type="module"> 
+      const [
+        intl, Map, MapView, FeatureLayer, 
+        BasemapGallery, ScaleBar, Legend, Search, LayerList
+      ] = await $arcgis.import([ 
+        "@arcgis/core/intl.js",
+        "@arcgis/core/Map.js", 
+        "@arcgis/core/views/MapView.js", 
+        "@arcgis/core/layers/FeatureLayer.js",
+        "@arcgis/core/widgets/BasemapGallery.js",
+        "@arcgis/core/widgets/ScaleBar.js",
+        "@arcgis/core/widgets/Legend.js",
+        "@arcgis/core/widgets/Search.js",
+        "@arcgis/core/widgets/LayerList.js"
+      ]); 
+ 
+   
+      intl.setLocale("zh-cn");
+
+
+      const popRenderer = {
+        type: "class-breaks",
+        field: "popdensity", 
+        classBreakInfos: [
+          { minValue: 0, maxValue: 50, symbol: { type: "simple-fill", color: "#ffffb2", outline: { width: 0.5, color: "white" } }, label: "极低密度 (<50人/km²)" },
+          { minValue: 50, maxValue: 200, symbol: { type: "simple-fill", color: "#fecc5c", outline: { width: 0.5, color: "white" } }, label: "低密度 (50-200人/km²)" },
+          { minValue: 200, maxValue: 500, symbol: { type: "simple-fill", color: "#fd8d3c", outline: { width: 0.5, color: "white" } }, label: "中等密度 (200-500人/km²)" },
+          { minValue: 500, maxValue: 1000, symbol: { type: "simple-fill", color: "#f03b20", outline: { width: 0.5, color: "white" } }, label: "高密度 (500-1000人/km²)" },
+          { minValue: 1000, maxValue: 50000, symbol: { type: "simple-fill", color: "#bd0026", outline: { width: 0.5, color: "white" } }, label: "极高密度 (>1000人/km²)" }
+        ]
+      };
+
+  
+      const populationLayer = new FeatureLayer({
+        url: "https://www.geosceneonline.cn/server/rest/services/Hosted/%E7%AC%AC%E4%B8%83%E6%AC%A1%E5%85%A8%E5%9B%BD%E4%BA%BA%E5%8F%A3%E6%99%AE%E6%9F%A5%E6%95%B0%E6%8D%AE%EF%BC%88%E5%B8%82%E7%BA%A7%EF%BC%89/FeatureServer/0",
+        title: "全国人口密度统计 (市级)",
+        renderer: popRenderer,
+        opacity: 0.85,
+        popupTemplate: {
+          title: "{name_chn}",
+          content: "人口密度: {popdensity} 人/平方公里<br>2020年人口: {pop2020} 人"
+        }
+      });
+
+      const map = new Map({ 
+        basemap: "gray-vector", // 使用浅灰色背景图
+        layers: [populationLayer]
+      }); 
+ 
+      const view = new MapView({ 
+        map: map, 
+        container: "viewDiv",
+        center: [105.0, 35.0], // 中国地理中心
+        zoom: 4
+      }); 
+
+      // 4) 添加微件功能
+      view.when(() => {
+        // 搜索框 (右上角)
+        view.ui.add(new Search({ view: view }), "top-right");
+
+        // 图层列表 (右上角)
+        view.ui.add(new LayerList({ view: view }), "top-right");
+
+        // 比例尺 (左下角)
+        view.ui.add(new ScaleBar({ view: view, unit: "metric" }), "bottom-left");
+
+        // 图例 (右下角)
+        view.ui.add(new Legend({ 
+            view: view,
+            layerInfos: [{ layer: populationLayer, title: "人口密度等级" }]
+        }), "bottom-right");
+
+        // 底图库 (侧边栏)
+        new BasemapGallery({
+          view: view,
+          container: "basemapGalleryDiv"
+        });
+      });
+    </script> 
+  </head> 
+ 
+  <body> 
+    <header>中国人口密度专题</header>
+    <div id="main-container">
+      <div id="sidebar">
+        <div id="sidebar-header">底图库控制区域</div>
+        <div id="basemapGalleryDiv"></div>
+      </div>
+      <div id="viewDiv"></div> 
+    </div>
+  </body> 
+</html>
